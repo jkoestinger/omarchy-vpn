@@ -5,16 +5,16 @@ tunnel; one panel connects, disconnects, and switches between the VPN tools you
 actually have installed.
 
 It supports **Proton VPN**, **Mullvad**, **Windscribe**, **Cloudflare WARP**,
-**AmneziaWG**, and the **OpenVPN**, **WireGuard**, **OpenConnect**, **VPNC** and
-**L2TP/IPsec** profiles NetworkManager holds. Only the tools that have something
+**AmneziaWG**, **Tailscale**, and the **OpenVPN**, **WireGuard**, **OpenConnect**,
+**VPNC** and **L2TP/IPsec** profiles NetworkManager holds. Only the tools that have something
 to offer appear — install none and the widget tells you so; have several and a
 chip row lets you switch between them.
 
 <img src="preview.png" alt="The VPN panel open in the Omarchy bar, showing a Proton VPN connection to Zurich and a country list" width="365">
 
 Each installed tool gets its own chip and its own view — Proton VPN above,
-[Mullvad](#mullvad), [Windscribe](#windscribe), [AmneziaWG](#amneziawg) and
-[NetworkManager](#networkmanager-profiles) below.
+[Mullvad](#mullvad), [Windscribe](#windscribe), [AmneziaWG](#amneziawg),
+[NetworkManager](#networkmanager-profiles) and [Tailscale](#tailscale) below.
 
 ## Install
 
@@ -63,14 +63,16 @@ Inside the panel:
   starts closed and stays however you left it until the shell restarts.
 - **The settings** inside are Mullvad's connect-on-startup, lockdown mode, and
   local network sharing, Proton VPN's kill switch, NetShield, and port
-  forwarding, and Windscribe's firewall. They show what the tool itself reports,
+  forwarding, Windscribe's firewall, and Tailscale's incoming-connection block,
+  subnet routes, DNS and LAN access. They show what the tool itself reports,
   so changing one from its CLI shows up here on the next poll — the widget keeps
   no copy and never puts one back for you.
 - **The list** is what you can connect to: for Proton VPN, fastest / P2P /
   random / Secure Core followed by every country; for Mullvad, any location
   followed by every country it has relays in; for Windscribe, best location
   followed by every region it serves; for AmneziaWG, each local profile; for
-  NetworkManager, your OpenVPN and WireGuard profiles, told apart by their icon.
+  NetworkManager, your OpenVPN and WireGuard profiles, told apart by their icon; for
+  Tailscale, tailnet only, an automatic exit node, then the exit nodes it offers.
   A check mark marks where you are connected.
 
 Keyboard, once the panel is open: `j`/`k` or arrows move — through the header,
@@ -101,6 +103,10 @@ Omarchy with its Quickshell desktop, plus at least one of:
   `openvpn`, `wg` (wireguard-tools), `networkmanager-openconnect`,
   `networkmanager-vpnc`, or `networkmanager-l2tp`, with at least one profile
   imported into NetworkManager.
+- **Tailscale** — `tailscale` with `tailscaled` running and the device logged in
+  with `sudo tailscale login --operator=$USER`, which also lets the widget bring
+  Tailscale up and down and change its settings without root. Already logged
+  in? Run `sudo tailscale set --operator=$USER` once instead.
 
 ## Settings
 
@@ -111,8 +117,8 @@ Configure these in **Setup › Plugins**, or in the widget's entry in
 |---------|---------|--------------|
 | `refreshIntervalSec` | `15` | How often the connection status is polled |
 | `preferredBackend` | `Auto` | Which tool the panel opens on. `Auto` picks whichever is connected |
-| `favoriteCountries` | `CH,NL,US` | Country codes pinned to the top of the Proton VPN and Mullvad lists. Windscribe has no codes, so it matches names instead — see below |
-| `hiddenBackends` | *(empty)* | Tools the widget ignores entirely: `proton`, `mullvad`, `windscribe`, `warp`, `networkmanager`, `amneziawg`. The gear inside the panel writes this |
+| `favoriteCountries` | `CH,NL,US` | Country codes pinned to the top of the Proton VPN and Mullvad lists, and of Tailscale's exit nodes that declare a location (the Mullvad add-on). Windscribe has no codes, so it matches names instead — see below |
+| `hiddenBackends` | *(empty)* | Tools the widget ignores entirely: `proton`, `mullvad`, `windscribe`, `warp`, `networkmanager`, `amneziawg`, `tailscale`. The gear inside the panel writes this |
 
 ## Mullvad
 
@@ -330,6 +336,46 @@ one setting does more than it looks like: `networkmanager-openconnect` also
 gates keyring storage and form auto-submission on it, so with it off every page
 of the form has to be clicked through by hand each time.
 
+## Tailscale
+
+Tailscale is a mesh network first and a VPN second, so **connected** here means
+Tailscale is up, which is not the same as your traffic leaving through someone
+else. Without an exit node only tailnet traffic is routed and your public IP does
+not change, yet the bar icon is lit all the same. Read the summary to tell the
+two apart: `Tailnet only · no exit node` versus `Exit node · …`.
+
+The list is what Tailscale can send your traffic through:
+
+- **Tailnet only** clears the exit node.
+- **Auto exit node** lets Tailscale pick one, and appears only when your tailnet
+  offers an exit node at all.
+- **Countries**, for exit nodes that declare a location, such as the Mullvad
+  add-on. There can be hundreds of servers, so each country is one row, and
+  connecting picks its highest-priority server that is online. Cities are
+  searchable, and `favoriteCountries` pins countries as it does for Mullvad.
+- **Your own exit nodes**, by name. Offline ones are dimmed and refuse the click.
+
+Picking an exit node sends all of this machine's DNS to it as well, so a resolver
+that only your LAN can reach may stop answering. **Allow LAN access with exit
+node** keeps LAN traffic local, but not LAN-only DNS; **Use Tailscale DNS** is the
+switch to try if names stop resolving.
+
+The other switches in the drawer are **Block incoming connections** and **Use
+subnet routes**. All four are `tailscale set` options and show what Tailscale
+itself reports.
+
+Switching to another tool runs `tailscale down`, which also cuts your tailnet
+access, SSH to your own machines included. That is the one-tunnel rule applied
+to a tool that does two jobs.
+
+The widget never runs `tailscale up` while Tailscale is logged out, because it
+then blocks until you finish signing in and would hang the panel. The panel says
+Tailscale is logged out instead; click that line and it opens a terminal running
+`sudo tailscale login --operator=$USER`. The `--operator` part matters on a fresh
+install: without it the login is refused with "Access denied". That clickable line
+only appears when no other VPN tool is detected; otherwise Tailscale's chip stays
+away until you run that command yourself.
+
 ## Troubleshooting
 
 **"No username set" on a profile.** NetworkManager keeps the OpenVPN username
@@ -349,6 +395,11 @@ come back after a reboot).
 The panel says which half is missing — start the Windscribe app, or
 `windscribe-cli login` — and picks the chip up on the next refresh.
 
+**Tailscale says "Access denied".** The widget runs as you, and Tailscale only
+lets root and its operator change settings. Run
+`sudo tailscale set --operator=$USER` once; reading status never needed it, which
+is why the chip shows up before this works.
+
 **Nothing appears in the bar.** Confirm the plugin is enabled with
 `omarchy plugin list`, then `omarchy restart shell`.
 
@@ -364,7 +415,7 @@ it:
 ```bash
 omarchy-shell jkoestinger.vpn status       # "Proton VPN · CH#1129 · Zurich, Switzerland"
 omarchy-shell jkoestinger.vpn ip           # current public address
-omarchy-shell jkoestinger.vpn backends     # "proton mullvad windscribe warp networkmanager amneziawg"
+omarchy-shell jkoestinger.vpn backends     # "proton mullvad windscribe warp networkmanager amneziawg tailscale"
 omarchy-shell jkoestinger.vpn use mullvad  # switch the panel's active tool
 omarchy-shell jkoestinger.vpn connect CH   # country code, region or profile name, or row key
 omarchy-shell jkoestinger.vpn quickconnect # each tool's default connection

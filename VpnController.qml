@@ -38,7 +38,7 @@ Item {
   property string selectedId: ""
 
   // The order of the chips, and of the setup hints: the first hint wins.
-  readonly property var backends: [proton, mullvad, windscribe, warp, networkManager, amneziaWg]
+  readonly property var backends: [proton, mullvad, windscribe, warp, networkManager, amneziaWg, tailscale]
   // Tools this machine has. Hiding one is a statement about the widget, not
   // about the machine, so the settings view lists these — including the hidden
   // ones, which would otherwise be unreachable once they were switched off.
@@ -393,6 +393,11 @@ Item {
 
   AmneziaWgBackend {
     id: amneziaWg
+    settings: root.settings
+  }
+
+  TailscaleBackend {
+    id: tailscale
     settings: root.settings
   }
 

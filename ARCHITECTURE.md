@@ -19,8 +19,9 @@ surrounding workflow.
 | `WarpBackend.qml` | Cloudflare WARP, via `warp-cli` |
 | `NetworkManagerBackend.qml` | OpenVPN, WireGuard, OpenConnect, VPNC and L2TP/IPsec, via NetworkManager |
 | `AmneziaWgBackend.qml` | AmneziaWG, via `awg` and `awg-quick` |
+| `TailscaleBackend.qml` | Tailscale, via the `tailscale` CLI |
 | `model/Shared.js` | Helpers every backend leans on, and the widget's own settings |
-| `model/Proton.js`, `model/Mullvad.js`, `model/Windscribe.js`, `model/Warp.js`, `model/NetworkManager.js`, `model/AmneziaWg.js` | Pure parsing and row-building, one file per tool. No QML, no side effects |
+| `model/Proton.js`, `model/Mullvad.js`, `model/Windscribe.js`, `model/Warp.js`, `model/NetworkManager.js`, `model/AmneziaWg.js`, `model/Tailscale.js` | Pure parsing and row-building, one file per tool. No QML, no side effects |
 
 Each backend is a pair: the `.qml` file holds the `Process` plumbing, and the
 matching `model/*.js` holds everything that can be decided without running a
@@ -40,7 +41,7 @@ duck-types, so a backend that omits something simply renders as blank.
 
 | Property | Meaning |
 |----------|---------|
-| `backendId` | Stable key used by settings and IPC (`proton`, `mullvad`, `windscribe`, `warp`, `networkmanager`, `amneziawg`) |
+| `backendId` | Stable key used by settings and IPC (`proton`, `mullvad`, `windscribe`, `warp`, `networkmanager`, `amneziawg`, `tailscale`) |
 | `label` | Name on the switcher chip and hero. Also what `preferredBackend` stores, so it must match that enum in `manifest.json` exactly |
 | `installNames` | What a user would install to make this backend useful, as a list. The panel joins them into its "install something" line when no tool is detected. Usually one name and the same as `label` — NetworkManager is the exception, offering `["OpenVPN", "WireGuard", "OpenConnect", "VPNC", "L2TP"]`, because nobody installs a connection manager to get a VPN |
 | `glyph` | Nerd Font character for the hero icon |
@@ -76,7 +77,8 @@ so the controller can call it unconditionally.
 picks the fastest server; Mullvad reuses its stored relay constraint; Windscribe
 takes its best location; WARP connects in whichever mode is already set; AmneziaWG connects the only local profile if there is
 exactly one, and otherwise asks the user to pick; NetworkManager does the same
-for its profiles.
+for its profiles; Tailscale runs `tailscale up` or `down` and keeps whatever exit node is stored, so the switch
+never changes where traffic exits.
 
 A backend may also expose `lockdownMode`, meaning "this tool blocks all traffic
 while it is disconnected". The controller warns about it before tearing that
@@ -389,6 +391,61 @@ so the error names the fix, and `setupHint` tells the user to run
 bring up; a registration probe that fails after a good one keeps the device
 listed, so a stopped `warp-svc` shows its error on the chip instead of taking the
 chip away.
+
+**Tailscale is connected when it is Running, and the summary says what that
+routes.** Tailscale up is the tunnel this tool brings up, but without an exit
+node it carries only tailnet traffic and the public IP is untouched. Calling that
+"not connected" would strand the way to bring it down for another tool, and
+calling it plain "connected" would imply privacy it does not give. So `connected`
+follows `BackendState == "Running"` and `summary` spells out the routing: `Tailnet
+only · no exit node`, or the exit node by name.
+
+**Two status reads.** Every poll runs `tailscale status --json --peers=false`,
+which has the full top level, `ExitNodeStatus` included, and an empty peer list,
+plus `tailscale get --json`. The full `status --json` lists every peer, and with the Mullvad add-on
+that is hundreds of nodes every 15 seconds. It runs when the panel opens or on
+`r`, after a connect or disconnect, when Tailscale just came up (from a terminal,
+say), and when the exit node changes to one the cached peers do not contain
+(`tailscaleNeedsFullRead`). A failed read keeps the previous status instead of
+emptying it, so the chip, and the way to bring Tailscale down, do not vanish
+with a daemon restart. When the failure is
+tailscaled being unreachable, the kept status becomes `Stopped` with no exit
+node: the daemon gone means the tunnel is gone and traffic goes out directly,
+and the summary must never claim an exit node that is not routing. A hung read
+(`timeout`'s 124) or unparseable output proves nothing and changes nothing.
+
+**An exit-node IP only ever comes from a peer with `ExitNodeOption`.**
+`tailscale set --exit-node=<any IP>` exits 0 whether or not such a node exists,
+and the traffic then goes nowhere. `tailscaleExitNodeArgs` is the only place the
+argument is built, from a peer in the current status; a target that cannot be
+resolved is refused with a `lastError` rather than passed through. The same
+function builds `auto:any` and the empty value that clears it. Hostnames are not
+used: they fail while Tailscale is starting.
+
+**"Access denied" is detected by text.** A user who is neither root nor the
+operator gets `Access denied: prefs write access denied` and exit 1 from `up`,
+`down` and `set`, but `switch --list` prints the same refusal and exits 0.
+`tailscaleCommandFailed` therefore looks for the text on write commands, and the
+error names the fix, `sudo tailscale set --operator=$USER`. Reads are judged by
+whether their output parses as JSON instead: a Health line or host name holding
+those words would otherwise fail every read.
+
+**Never `tailscale up` while logged out.** In `NeedsLogin` it does not return: it
+prints `To authenticate, visit:` and a URL, then waits. `tailscaleUpAllowed` gates
+every `up`, and the logged-out state is a `setupHint` whose `setupCommand`,
+`sudo tailscale login --operator=$USER`, runs in a terminal where a person can
+finish it. A fresh install has no operator, so a plain `tailscale login` is
+refused with `Access denied`; `--operator` is a login flag and settles both in
+one step. Every `up` runs under `timeout 20`, and a 124 from it is not reported
+as a failure: Tailscale may still be coming up, and the settle polls that follow
+say how it ended. `up` is never passed flags either, since flags on `up` must
+restate every setting.
+
+**Tailscale's interface is adopted by NetworkManager.** `tailscale0` shows up in
+`nmcli` as a `tun` connection under `/run/NetworkManager/system-connections/`.
+The type already excludes it, and the FILENAME filter would drop it anyway; a
+regression test in `tests/model/networkmanager.test.js` pins the real line so the
+tunnel cannot appear on two chips.
 
 **Why OpenVPN, WireGuard, OpenConnect, VPNC and L2TP/IPsec share one backend.**
 Same listing call, same teardown, same secret-agent problem, and no settings of
