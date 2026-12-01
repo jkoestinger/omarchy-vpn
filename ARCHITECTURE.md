@@ -67,6 +67,11 @@ duck-types, so a backend that omits something simply renders as blank.
 `toggleConnection()`, and `setToggle(key, value)` for a backend that offers
 `toggles`.
 
+`disconnect()` either takes, and `connected` reads `false` before it returns,
+or does nothing at all while the backend is busy. The controller tells the two
+apart by that read alone, to know whether to ask again
+(see [Exclusivity](#design-notes)).
+
 `detect(force)` probes and nothing else — it must not fall through to a
 `refresh()`, because a hidden backend is given `detect()` alone and would
 otherwise keep polling a tool the user switched off. `refresh()` guards itself,
@@ -129,7 +134,10 @@ if it cannot, the contract is what should change.
 `toggleActive()`, never straight to a backend. Those disconnect every other
 connected backend, wait for them to report down (700ms polls, ~10s cap, then
 proceed anyway so a stuck teardown cannot swallow the user's connect), and only
-then bring the new tunnel up.
+then bring the new tunnel up. A backend busy with its own command ignores
+`disconnect()`, so every poll asks again any backend whose call has not yet
+taken; one that took and then failed is left alone, or a dismissed AmneziaWG
+pkexec prompt would come straight back.
 
 Every *disconnect* goes through `disconnectActive()` for the mirror-image
 reason: the connect waiting on that teardown is part of what is being withdrawn,

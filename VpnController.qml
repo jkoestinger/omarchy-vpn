@@ -261,6 +261,7 @@ Item {
     exclusiveWait.ticks = 0
     root._pendingAction = null
     root._pendingBackend = null
+    root._disconnectTaken = []
   }
 
   function runExclusive(backend, action) {
@@ -288,14 +289,17 @@ Item {
           + "so connecting will not get through."
           + (undo !== "" ? " Turn it off with: " + undo : ""))
       }
-      others[i].disconnect()
     }
     // Picking a second target while the first is still waiting means the second
     // one: nobody clicks two countries wanting both. The deadline stays where
     // the first click put it, though — resetting it on every click would let an
     // impatient user push the bail-out back indefinitely and leave the panel
     // waiting on a teardown that is never going to land.
-    if (!exclusiveWait.running) exclusiveWait.ticks = 0
+    if (!exclusiveWait.running) {
+      exclusiveWait.ticks = 0
+      root._disconnectTaken = []
+    }
+    sendDisconnects(backend)
     root._pendingAction = action
     root._pendingBackend = backend
     exclusiveWait.restart()
@@ -309,6 +313,24 @@ Item {
 
   property var _pendingAction: null
   property var _pendingBackend: null
+  // Backends that accepted this wait's disconnect; see sendDisconnects.
+  property var _disconnectTaken: []
+
+  // A backend busy with its own command (a connect still in flight, say)
+  // returns from disconnect() without doing anything, and a single call would
+  // leave its tunnel up beside the new one. So every tick asks again until the
+  // call takes — visible at once, because an accepted disconnect sets
+  // `_desired = 0` and `connected` drops synchronously. One that took and then
+  // failed is not asked again: a retry every 700ms would mean a fresh pkexec
+  // prompt from AmneziaWG each time the user dismisses one.
+  function sendDisconnects(backend) {
+    var others = otherConnected(backend)
+    for (var i = 0; i < others.length; i++) {
+      if (root._disconnectTaken.indexOf(others[i]) !== -1) continue
+      others[i].disconnect()
+      if (!others[i].connected) root._disconnectTaken = root._disconnectTaken.concat([others[i]])
+    }
+  }
 
   // The backends report their new state through their own polling, so wait for
   // them to actually report down rather than assuming the disconnect landed.
@@ -329,8 +351,11 @@ Item {
         exclusiveWait.running = false
         root._pendingAction = null
         root._pendingBackend = null
+        root._disconnectTaken = []
         action()
+        return
       }
+      root.sendDisconnects(root._pendingBackend)
     }
   }
 
