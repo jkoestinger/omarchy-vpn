@@ -55,7 +55,7 @@ duck-types, so a backend that omits something simply renders as blank.
 | `connected` | A tunnel is up |
 | `summary` | One line under the hero title |
 | `details` | `[{ label, value }]` rows shown while connected |
-| `targets` | `[{ key, label, detail, glyph, args }]` — the connectable list. A target may also carry `blocked: true`, meaning the backend will refuse it: the panel dims the row, and clicking it still goes through so the refusal can say why |
+| `targets` | `[{ key, label, detail, glyph, args }]` — the connectable list. A target may also carry `blocked: true`, meaning the backend will refuse it: the panel dims the row, and clicking it still goes through so the refusal can say why. The controller hands a blocked target straight to `connectTo` without taking other backends down first, so a click on a row that cannot connect never costs the tunnel in use |
 | `currentKey` | The `key` of the target currently connected, or `""` |
 | `emptyText` | Shown when `targets` is empty |
 | `toggles` | `[{ key, label, detail, value, busy }]` — the tool's own settings. Omit it, or return `[]`, and the panel draws no settings block |
