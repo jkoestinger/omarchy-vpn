@@ -17,7 +17,9 @@ import "model/Shared.js" as Shared
 //   setupCommand                     optional: terminal command that resolves setupHint
 //   connected, summary               headline state
 //   details                          [{ label, value }] shown while connected
-//   targets                          [{ key, label, detail, glyph, args }]
+//   targets                          [{ key, label, detail, glyph, args, blocked? }]
+//                                    blocked: connectTo refuses it, so the
+//                                    controller tears nothing down for it
 //   emptyText                        shown when targets is empty
 //   toggles                          [{ key, label, detail, value, busy }] tool settings
 //   busy, actionStatus, lastError    transient feedback
@@ -36,7 +38,7 @@ Item {
   property string selectedId: ""
 
   // The order of the chips, and of the setup hints: the first hint wins.
-  readonly property var backends: [proton, mullvad, windscribe, warp, networkManager, amneziaWg]
+  readonly property var backends: [proton, mullvad, windscribe, warp, networkManager, amneziaWg, tailscale]
   // Tools this machine has. Hiding one is a statement about the widget, not
   // about the machine, so the settings view lists these — including the hidden
   // ones, which would otherwise be unreachable once they were switched off.
@@ -207,7 +209,15 @@ Item {
   // Two tunnels up at once is never what anyone means by "connect". Bringing
   // one up therefore takes every other backend down first, and the new
   // connection waits for them so the tools do not fight over the routes.
+  //
+  // Except for a `blocked` target: the backend is going to refuse it, and
+  // tearing down the tunnel in use for a connect that never happens leaves the
+  // user with nothing. It goes straight to the backend so the refusal can say why.
   function connectVia(backend, target) {
+    if (target && target.blocked === true) {
+      backend.connectTo(target)
+      return
+    }
     runExclusive(backend, function() { backend.connectTo(target) })
   }
 
@@ -383,6 +393,11 @@ Item {
 
   AmneziaWgBackend {
     id: amneziaWg
+    settings: root.settings
+  }
+
+  TailscaleBackend {
+    id: tailscale
     settings: root.settings
   }
 

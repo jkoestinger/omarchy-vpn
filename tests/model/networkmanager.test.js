@@ -28,6 +28,14 @@ test("parseNmcliConnections drops another tool's volatile connection", () => {
   ), [])
 })
 
+test("parseNmcliConnections drops the tailscale0 interface NetworkManager adopts", () => {
+  // Real nmcli line while Tailscale is up: tailscaled's tun device, adopted as
+  // a volatile `tun` connection under /run. Tailscale has its own chip.
+  eq(NetworkManager.parseNmcliConnections(
+    "tailscale0:00000000-0000-0000-0000-000000000000:tun:yes:/run/NetworkManager/system-connections/tailscale0.nmconnection"
+  ), [])
+})
+
 test("parseNmcliConnections keeps rows from an nmcli with no FILENAME field", () => {
   // The older-nmcli fallback: the field is dropped from the query and the
   // connection is kept, since a stray row beats a backend that lists nothing.

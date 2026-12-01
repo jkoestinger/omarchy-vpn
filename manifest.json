@@ -14,7 +14,7 @@
   },
   "barWidget": {
     "displayName": "VPN",
-    "description": "Detects installed VPN tools (Proton VPN, Mullvad, Windscribe, AmneziaWG, Cloudflare WARP, and NetworkManager's OpenVPN, WireGuard, OpenConnect, VPNC and L2TP/IPsec profiles) and switches between them from one bar icon.",
+    "description": "Detects installed VPN tools (Proton VPN, Mullvad, Windscribe, AmneziaWG, Cloudflare WARP, Tailscale, and NetworkManager's OpenVPN, WireGuard, OpenConnect, VPNC and L2TP/IPsec profiles) and switches between them from one bar icon.",
     "category": "Network",
     "allowMultiple": false,
     "defaultSection": "right",
@@ -46,7 +46,8 @@
           "Windscribe",
           "Cloudflare WARP",
           "NetworkManager",
-          "AmneziaWG"
+          "AmneziaWG",
+          "Tailscale"
         ],
         "defaultValue": "Auto",
         "description": "Auto picks whichever detected tool is connected, otherwise the first one found."
@@ -56,7 +57,7 @@
         "type": "string",
         "label": "Favorite countries (comma separated)",
         "defaultValue": "CH,NL,US",
-        "description": "Two-letter codes for Proton VPN and Mullvad. Windscribe names its regions instead, so it matches full names (\"Switzerland\") and leading words (\"US\" picks up US East, US Central and US West)."
+        "description": "Two-letter codes for Proton VPN, Mullvad, and Tailscale exit nodes that declare a location (the Mullvad add-on). Windscribe names its regions instead, so it matches full names (\"Switzerland\") and leading words (\"US\" picks up US East, US Central and US West)."
       },
       {
         "key": "profilesDir",
@@ -70,7 +71,7 @@
         "type": "string",
         "label": "Hidden VPN tools (comma separated)",
         "defaultValue": "",
-        "description": "Tools the widget ignores entirely: proton, mullvad, windscribe, warp, networkmanager, amneziawg. Also editable from the gear inside the panel."
+        "description": "Tools the widget ignores entirely: proton, mullvad, windscribe, warp, networkmanager, amneziawg, tailscale. Also editable from the gear inside the panel."
       }
     ]
   }
