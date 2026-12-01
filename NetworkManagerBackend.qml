@@ -324,17 +324,23 @@ Item {
     }
   }
 
-  // NetworkManager's VPNC service is deliberately not on PATH. Distributions
-  // put it in lib or libexec, so checking the carrier itself is more accurate
-  // than checking for the standalone `vpnc` client a profile does not invoke.
+  // NetworkManager's VPN services are deliberately not on PATH. Distributions
+  // put them in lib or libexec, so checking the carrier itself is more accurate
+  // than checking for the standalone client a profile does not invoke (`vpnc`,
+  // or the xl2tpd and pppd the L2TP service drives).
+  function carrierProbe(name) {
+    var bin = "nm-" + name + "-service"
+    return ["sh", "-c", [
+      "test -x /usr/lib/" + bin,
+      "test -x /usr/libexec/" + bin,
+      "test -x /usr/lib/NetworkManager/" + bin,
+      "test -x /usr/lib/networkmanager/" + bin
+    ].join(" || ")]
+  }
+
   Process {
     id: vpncProbe
-    command: ["sh", "-c", [
-      "test -x /usr/lib/nm-vpnc-service",
-      "test -x /usr/libexec/nm-vpnc-service",
-      "test -x /usr/lib/NetworkManager/nm-vpnc-service",
-      "test -x /usr/lib/networkmanager/nm-vpnc-service"
-    ].join(" || ")]
+    command: carrierProbe("vpnc")
     running: true
     onExited: function(exitCode) {
       root._vpncPresent = exitCode === 0
@@ -342,17 +348,9 @@ Item {
     }
   }
 
-  // Same reasoning as VPNC: the L2TP carrier is the NetworkManager service, not
-  // the xl2tpd and pppd binaries it drives, and distributions disagree on where
-  // it lands.
   Process {
     id: l2tpProbe
-    command: ["sh", "-c", [
-      "test -x /usr/lib/nm-l2tp-service",
-      "test -x /usr/libexec/nm-l2tp-service",
-      "test -x /usr/lib/NetworkManager/nm-l2tp-service",
-      "test -x /usr/lib/networkmanager/nm-l2tp-service"
-    ].join(" || ")]
+    command: carrierProbe("l2tp")
     running: true
     onExited: function(exitCode) {
       root._l2tpPresent = exitCode === 0
