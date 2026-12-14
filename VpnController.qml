@@ -36,7 +36,7 @@ Item {
   property string selectedId: ""
 
   // The order of the chips, and of the setup hints: the first hint wins.
-  readonly property var backends: [proton, mullvad, windscribe, warp, networkManager, amneziaWg]
+  readonly property var backends: [proton, mullvad, windscribe, warp, networkManager, openVpn3, amneziaWg]
   // Tools this machine has. Hiding one is a statement about the widget, not
   // about the machine, so the settings view lists these — including the hidden
   // ones, which would otherwise be unreachable once they were switched off.
@@ -378,6 +378,11 @@ Item {
 
   NetworkManagerBackend {
     id: networkManager
+    settings: root.settings
+  }
+
+  OpenVpn3Backend {
+    id: openVpn3
     settings: root.settings
   }
 

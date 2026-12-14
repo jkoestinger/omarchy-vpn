@@ -5,16 +5,16 @@ tunnel; one panel connects, disconnects, and switches between the VPN tools you
 actually have installed.
 
 It supports **Proton VPN**, **Mullvad**, **Windscribe**, **Cloudflare WARP**,
-**AmneziaWG**, and the **OpenVPN**, **WireGuard**, **OpenConnect**, **VPNC** and
-**L2TP/IPsec** profiles NetworkManager holds. Only the tools that have something
+**AmneziaWG**, **OpenVPN 3**, and the **OpenVPN**, **WireGuard**, **OpenConnect**,
+**VPNC** and **L2TP/IPsec** profiles NetworkManager holds. Only the tools that have something
 to offer appear — install none and the widget tells you so; have several and a
 chip row lets you switch between them.
 
 <img src="preview.png" alt="The VPN panel open in the Omarchy bar, showing a Proton VPN connection to Zurich and a country list" width="365">
 
 Each installed tool gets its own chip and its own view — Proton VPN above,
-[Mullvad](#mullvad), [Windscribe](#windscribe), [AmneziaWG](#amneziawg) and
-[NetworkManager](#networkmanager-profiles) below.
+[Mullvad](#mullvad), [Windscribe](#windscribe), [AmneziaWG](#amneziawg),
+[NetworkManager](#networkmanager-profiles) and [OpenVPN 3](#openvpn-3) below.
 
 ## Install
 
@@ -70,7 +70,8 @@ Inside the panel:
   random / Secure Core followed by every country; for Mullvad, any location
   followed by every country it has relays in; for Windscribe, best location
   followed by every region it serves; for AmneziaWG, each local profile; for
-  NetworkManager, your OpenVPN and WireGuard profiles, told apart by their icon.
+  NetworkManager, your OpenVPN and WireGuard profiles, told apart by their icon;
+  for OpenVPN 3, each imported profile.
   A check mark marks where you are connected.
 
 Keyboard, once the panel is open: `j`/`k` or arrows move — through the header,
@@ -101,6 +102,8 @@ Omarchy with its Quickshell desktop, plus at least one of:
   `openvpn`, `wg` (wireguard-tools), `networkmanager-openconnect`,
   `networkmanager-vpnc`, or `networkmanager-l2tp`, with at least one profile
   imported into NetworkManager.
+- **OpenVPN 3** — `openvpn3` from OpenVPN 3 Linux (`openvpn3` in the AUR), with
+  at least one profile imported (`openvpn3 config-import`).
 
 ## Settings
 
@@ -112,7 +115,7 @@ Configure these in **Setup › Plugins**, or in the widget's entry in
 | `refreshIntervalSec` | `15` | How often the connection status is polled |
 | `preferredBackend` | `Auto` | Which tool the panel opens on. `Auto` picks whichever is connected |
 | `favoriteCountries` | `CH,NL,US` | Country codes pinned to the top of the Proton VPN and Mullvad lists. Windscribe has no codes, so it matches names instead — see below |
-| `hiddenBackends` | *(empty)* | Tools the widget ignores entirely: `proton`, `mullvad`, `windscribe`, `warp`, `networkmanager`, `amneziawg`. The gear inside the panel writes this |
+| `hiddenBackends` | *(empty)* | Tools the widget ignores entirely: `proton`, `mullvad`, `windscribe`, `warp`, `networkmanager`, `openvpn3`, `amneziawg`. The gear inside the panel writes this |
 
 ## Mullvad
 
@@ -330,6 +333,29 @@ one setting does more than it looks like: `networkmanager-openconnect` also
 gates keyring storage and form auto-submission on it, so with it off every page
 of the form has to be clicked through by hand each time.
 
+## OpenVPN 3
+
+OpenVPN 3 Linux is OpenVPN's own Linux client, and the one that finishes an
+OpenVPN Access Server login done in the browser — the SAML / SSO profiles an
+Access Server hands out as "user-locked" with `WEB_AUTH`. NetworkManager's
+OpenVPN plugin cannot complete those: it stops at "Unhandled pending
+authentication". Import each profile once:
+
+```bash
+openvpn3 config-import --config ~/Downloads/work.ovpn --name Work --persistent
+```
+
+Picking a profile starts a session; `openvpn3` opens the login page in your
+browser, and the row reads **Waiting for browser sign-in** until the login
+lands, then **Connected**. Close that tab by mistake and select the row again:
+it reopens the same login rather than starting a second one. The switch does
+the same while a login is waiting, and `d` cancels it. Picking another profile
+disconnects the current session first.
+
+Profiles that need no browser — certificate-only ones — connect the same way.
+Ones that ask for a username and password at connect time are not supported
+here; `openvpn3 session-start` prompts for them in a terminal.
+
 ## Troubleshooting
 
 **"No username set" on a profile.** NetworkManager keeps the OpenVPN username
@@ -364,7 +390,7 @@ it:
 ```bash
 omarchy-shell jkoestinger.vpn status       # "Proton VPN · CH#1129 · Zurich, Switzerland"
 omarchy-shell jkoestinger.vpn ip           # current public address
-omarchy-shell jkoestinger.vpn backends     # "proton mullvad windscribe warp networkmanager amneziawg"
+omarchy-shell jkoestinger.vpn backends     # "proton mullvad windscribe warp networkmanager openvpn3 amneziawg"
 omarchy-shell jkoestinger.vpn use mullvad  # switch the panel's active tool
 omarchy-shell jkoestinger.vpn connect CH   # country code, region or profile name, or row key
 omarchy-shell jkoestinger.vpn quickconnect # each tool's default connection
