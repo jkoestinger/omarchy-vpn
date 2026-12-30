@@ -251,6 +251,11 @@ connect. `detected` is therefore `present && loggedIn`, which takes a status rea
 to answer — so `detect()` runs two commands rather than one, and the two failures
 are told apart in `setupHint`.
 
+The CLI also starts the app when it is not running, even for `status`. Reads
+therefore check for the app's process first (`windscribeCommand`), or the poll
+would open Windscribe at login and reopen it after every quit. Actions skip the
+check: a click on connect may start the app.
+
 **Windscribe takes a lock, and the widget is not one process.** Two
 `windscribe-cli` invocations may not overlap: the second exits with `Windscribe
 CLI is already running` and does no work, so a pair started together loses both
