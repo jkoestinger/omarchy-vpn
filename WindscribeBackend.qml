@@ -156,7 +156,7 @@ Item {
     var job = queue.shift()
     _queue = queue
     _current = job
-    cliProcess.command = ["windscribe-cli"].concat(job.args)
+    cliProcess.command = Windscribe.windscribeCommand(job)
     cliProcess.running = true
     stallTimer.restart()
   }

@@ -464,6 +464,25 @@ function isWindscribeReadJob(kind) {
   return kind === "status" || kind === "locations"
 }
 
+// `windscribe-cli` starts the desktop app when it is not running, even for
+// `status`. A poll must not do that: it would open Windscribe at login and
+// reopen it after every quit. So a read first checks that the app is up, and
+// fails like any other unanswered read when it is not. Actions go straight to
+// the CLI, since somebody asking to connect does want the app.
+//
+// The arguments are passed as "$@", never spliced into the script.
+var WINDSCRIBE_READ_SCRIPT =
+  "pgrep -x -u \"$(id -u)\" Windscribe >/dev/null"
+  + " || { echo 'The Windscribe app is not running.' >&2; exit 69; };"
+  + " exec windscribe-cli \"$@\""
+
+function windscribeCommand(job) {
+  var prefix = isWindscribeReadJob(job.kind)
+    ? ["sh", "-c", WINDSCRIBE_READ_SCRIPT, "windscribe-read"]
+    : ["windscribe-cli"]
+  return prefix.concat(job.args)
+}
+
 // Reads are idempotent, so a second one waiting behind the first is a stale
 // answer nobody asked for: the poll fires faster than the CLI replies, and a
 // backlog of them would keep the panel a cycle behind for as long as the shell

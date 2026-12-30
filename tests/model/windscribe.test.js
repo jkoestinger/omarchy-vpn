@@ -288,6 +288,24 @@ test("windscribeEnqueue drops a read that is already queued or running", () => {
   eq(kinds(twice), ["connect", "connect"])
 })
 
+// The CLI starts the desktop app when it is closed, so an unguarded read would
+// open Windscribe on every poll.
+test("windscribeCommand checks for the app before a read but not before an action", () => {
+  for (const kind of ["status", "locations"]) {
+    const command = Windscribe.windscribeCommand({ kind, args: [kind], attempts: 0 })
+    eq(command.slice(0, 2), ["sh", "-c"])
+    eq(/^pgrep .*exit 69.*exec windscribe-cli "\$@"$/.test(command[2]), true)
+    eq(command.slice(3), ["windscribe-read", kind])
+  }
+
+  eq(Windscribe.windscribeCommand({ kind: "connect", args: ["connect", "-n", "best"], attempts: 0 }),
+    ["windscribe-cli", "connect", "-n", "best"])
+  eq(Windscribe.windscribeCommand({ kind: "disconnect", args: ["disconnect", "-n"], attempts: 0 }),
+    ["windscribe-cli", "disconnect", "-n"])
+  eq(Windscribe.windscribeCommand({ kind: "toggle", args: ["firewall", "on"], attempts: 0 }),
+    ["windscribe-cli", "firewall", "on"])
+})
+
 test("windscribeRequeue returns the job to the front, one attempt older", () => {
   const job = { kind: "status", args: ["status"], attempts: 0 }
   const queue = Windscribe.windscribeRequeue([{ kind: "locations", args: [], attempts: 0 }], job)
