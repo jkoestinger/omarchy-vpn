@@ -97,9 +97,9 @@ Omarchy with its Quickshell desktop, plus at least one of:
   terminal.
 - **AmneziaWG** — `awg` and `awg-quick` from `amneziawg-tools`, with at least
   one `.conf` profile in `~/.config/omarchy/vpn/awg-profiles/`.
-- **OpenVPN, WireGuard, OpenConnect, VPNC or L2TP/IPsec** — `nmcli`, plus
+- **OpenVPN, WireGuard, OpenConnect, VPNC, L2TP/IPsec or strongSwan/IKEv2** — `nmcli`, plus
   `openvpn`, `wg` (wireguard-tools), `networkmanager-openconnect`,
-  `networkmanager-vpnc`, or `networkmanager-l2tp`, with at least one profile
+  `networkmanager-vpnc`, `networkmanager-l2tp`, or `networkmanager-strongswan`, with at least one profile
   imported into NetworkManager.
 
 ## Settings
@@ -236,7 +236,7 @@ hooks or run a profile you trust directly from a terminal instead.
 
 <img src="preview-networkmanager.png" alt="The VPN panel on the NetworkManager chip, listing two OpenVPN profiles and one WireGuard profile" width="365">
 
-OpenVPN, WireGuard, OpenConnect, VPNC and L2TP/IPsec profiles all come from
+OpenVPN, WireGuard, OpenConnect, VPNC, L2TP/IPsec and strongSwan/IKEv2 profiles all come from
 NetworkManager — the thing that imports and stores tunnel configs on a desktop.
 They share one chip, and the row icon says which is which. Import one with:
 
@@ -249,7 +249,7 @@ NetworkManager runs on every desktop, so the chip appears only once you have a
 profile it can actually carry — an OpenVPN one with `openvpn` installed, a
 WireGuard one with `wireguard-tools`, an OpenConnect one with
 `networkmanager-openconnect`, a VPNC one with `networkmanager-vpnc`, or an
-L2TP/IPsec one with `networkmanager-l2tp`. Until then the panel names the tools
+L2TP/IPsec one with `networkmanager-l2tp`, or a strongSwan one with `networkmanager-strongswan`. Until then the panel names the tools
 you do have and how to create a profile for them, rather than showing a chip
 that leads to an empty list.
 
