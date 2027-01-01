@@ -21,7 +21,7 @@ Item {
   // protocols and the label names the manager rather than anything you would
   // install. One per probe below: a name here that nothing probes for would
   // offer a user a tool the backend then refuses to run profiles of.
-  readonly property var installNames: ["OpenVPN", "WireGuard", "OpenConnect", "VPNC", "L2TP"]
+  readonly property var installNames: ["OpenVPN", "WireGuard", "OpenConnect", "VPNC", "L2TP", "strongSwan"]
 
   // The helper that authenticates an OpenConnect profile. Resolved here
   // because only the backend knows where the plugin is installed.
@@ -42,12 +42,13 @@ Item {
   property bool _wireguardPresent: false
   property bool _openconnectPresent: false
   property bool _vpncPresent: false
+  property bool _strongswanPresent: false
   property bool _l2tpPresent: false
   property int _probesDone: 0
   property bool _probed: false
 
   readonly property bool _toolsPresent:
-    _nmcliPresent && (_openvpnPresent || _wireguardPresent || _openconnectPresent
+    _nmcliPresent && (_strongswanPresent || _openvpnPresent || _wireguardPresent || _openconnectPresent
       || _vpncPresent || _l2tpPresent)
   // Having the tools is not having anything to connect to. NetworkManager is
   // the one backend whose list can be legitimately empty on a working install,
@@ -81,7 +82,8 @@ Item {
     "wireguard": _wireguardPresent,
     "openconnect": _openconnectPresent,
     "vpnc": _vpncPresent,
-    "l2tp": _l2tpPresent
+    "l2tp": _l2tpPresent,
+    "strongswan": _strongswanPresent
   })
   readonly property string currentKey: {
     var profile = NetworkManager.activeNmProfile(profiles)
@@ -101,7 +103,7 @@ Item {
   // probed this is nothing rather than six more processes every poll.
   function detect(force) {
     if (nmcliProbe.running || openvpnProbe.running || wireguardProbe.running
-        || openconnectProbe.running || vpncProbe.running || l2tpProbe.running) return
+        || strongswanProbe.running || openconnectProbe.running || vpncProbe.running || l2tpProbe.running) return
     if (_probed && force !== true) return
     _probesDone = 0
     nmcliProbe.running = true
@@ -109,12 +111,13 @@ Item {
     wireguardProbe.running = true
     openconnectProbe.running = true
     vpncProbe.running = true
+    strongswanProbe.running = true
     l2tpProbe.running = true
   }
 
   function _probeFinished() {
     root._probesDone += 1
-    if (root._probesDone < 6) return
+    if (root._probesDone < 7) return
     root._probed = true
     if (root._toolsPresent) root.refresh()
   }
@@ -227,6 +230,7 @@ Item {
   function runnable(profile) {
     if (profile.kind === "wireguard") return _wireguardPresent
     if (profile.kind === "openconnect") return _openconnectPresent
+    if (profile.kind === "strongswan") return _strongswanPresent
     if (profile.kind === "vpnc") return _vpncPresent
     if (profile.kind === "l2tp") return _l2tpPresent
     return _openvpnPresent
@@ -360,6 +364,17 @@ Item {
     }
   }
 
+  // The strongSwan NetworkManager service runs charon-nm, not the standalone daemon.
+  Process {
+    id: strongswanProbe
+    command: ["sh", "-c", "test -x /usr/lib/strongswan/charon-nm || test -x /usr/libexec/ipsec/charon-nm || test -x /usr/lib/ipsec/charon-nm"]
+    running: true
+    onExited: function(exitCode) {
+      root._strongswanPresent = exitCode === 0
+      root._probeFinished()
+    }
+  }
+
   // nmcli rejects the whole call when asked for a field it does not know, so an
   // nmcli too old for FILENAME does not return rows without it — it returns
   // nothing at all, and the backend would silently never appear. The first
@@ -477,6 +492,8 @@ Item {
           candidate.kind = "vpnc"
         } else if (NetworkManager.isL2tpService(detail.serviceType)) {
           candidate.kind = "l2tp"
+        } else if (NetworkManager.isStrongSwanService(detail.serviceType)) {
+          candidate.kind = "strongswan"
         } else if (!NetworkManager.isOpenVpnService(detail.serviceType)) {
           continue
         }

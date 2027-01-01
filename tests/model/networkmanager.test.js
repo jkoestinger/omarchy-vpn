@@ -339,3 +339,11 @@ test("nmSummary tells no profiles from none connected", () => {
   eq(NetworkManager.nmSummary([{ name: "Work", active: false }]), "Not connected")
   eq(NetworkManager.nmSummary([{ name: "Work", active: true }]), "Work")
 })
+
+test("strongSwan profiles are identified and permit certificate authentication", () => {
+  eq(NetworkManager.isStrongSwanService("org.freedesktop.NetworkManager.strongswan"), true)
+  eq(NetworkManager.isStrongSwanService("org.freedesktop.NetworkManager.vpnc"), false)
+  eq(NetworkManager.needsUsername({ kind: "strongswan" }), false)
+  eq(NetworkManager.nmKindLabel({ kind: "strongswan" }), "strongSwan")
+  eq(NetworkManager.nmTargets([{ uuid: "test-id", name: "IKEv2", kind: "strongswan", active: false }], "")[0].args, ["connection", "up", "uuid", "test-id"])
+})

@@ -176,6 +176,10 @@ function isL2tpService(serviceType) {
   return String(serviceType || "").toLowerCase().indexOf("networkmanager.l2tp") !== -1
 }
 
+function isStrongSwanService(serviceType) {
+  return String(serviceType || "").toLowerCase() === "org.freedesktop.networkmanager.strongswan"
+}
+
 function isWireGuard(profile) {
   return profile && profile.kind === "wireguard"
 }
@@ -207,7 +211,7 @@ function isCertificateOnlyOpenVpn(profile) {
 // the profile, and OpenConnect asks the gateway who you are as part of its own
 // authentication, so neither can be missing one.
 function needsUsername(profile) {
-  return !isWireGuard(profile) && !isOpenConnect(profile)
+  return !(profile && profile.kind === "strongswan") && !isWireGuard(profile) && !isOpenConnect(profile)
     && !isCertificateOnlyOpenVpn(profile)
 }
 
@@ -218,6 +222,7 @@ function usernameSetting(profile) {
 }
 
 function nmKindLabel(profile) {
+  if (profile && profile.kind === "strongswan") return "strongSwan"
   if (isWireGuard(profile)) return "WireGuard"
   if (isOpenConnect(profile)) return "OpenConnect"
   if (isVpnc(profile)) return "VPNC"
@@ -303,6 +308,10 @@ function nmEmptyText(tools) {
   if (available.l2tp) {
     ways.push("nmcli connection add type vpn vpn-type l2tp con-name <name>"
       + " -- vpn.data \"gateway = <host>, user = <you>, ipsec-enabled = yes\"")
+  }
+
+  if (available.strongswan) {
+    ways.push("create a strongSwan profile in NetworkManager connection editor")
   }
 
   if (ways.length === 0) return "No profiles yet."
